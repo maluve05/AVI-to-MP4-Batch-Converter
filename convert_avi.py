@@ -63,8 +63,9 @@ def convert_avi_to_mp4(source_folder, dest_folder):
 if __name__ == "__main__":
     # Your specific folders
     # We use r"..." to ensure the backslashes in Windows paths are read correctly
-    source_directory = r"C:\Users\malvi\Desktop\Crissandra"
-    destination_directory = r"C:\Users\malvi\Desktop\CrissandraConverted"
+    source_directory = r"C:\Users\username\Desktop\FolderName"
+    destination_directory = r"C:\Users\username\Desktop\FolderNameConverted"
 
     convert_avi_to_mp4(source_directory, destination_directory)
+
     input()
