@@ -1,6 +1,4 @@
-# AVI-to-MP4-Batch-Converter
-Converts all .avi files in the source_folder to .mp4 in the dest_folder using ffmpeg
-______________________________________________________________________________________________________________________________
+
 # Batch AVI to MP4 Converter
 
 A simple, efficient Python automation script that batch converts `.avi` video files to `.mp4` format using the FFmpeg library.
