@@ -12,7 +12,7 @@ import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, List, Optional, Sequence, Tuple, Union
+from typing import Callable, Optional, Sequence
 
 logger = logging.getLogger("avi_to_mp4")
 
@@ -31,8 +31,8 @@ class ConversionConfig:
     workers: int = 1
     dry_run: bool = False
     ffmpeg_path: str = "ffmpeg"
-    extra_ffmpeg_args: List[str] = field(default_factory=list)
-    extensions: Tuple[str, ...] = (".avi", ".AVI")
+    extra_ffmpeg_args: list[str] = field(default_factory=list)
+    extensions: tuple[str, ...] = (".avi", ".AVI")
 
     def validate(self) -> None:
         """Validate configuration settings."""
@@ -78,12 +78,14 @@ class ConversionResult:
     failed_files: int
     skipped_files: int
     elapsed_time: float
-    statuses: List[FileConversionStatus] = field(default_factory=list)
+    statuses: list[FileConversionStatus] = field(default_factory=list)
 
     @property
     def is_all_successful(self) -> bool:
         """Return True if all files were converted successfully without failures."""
-        return self.failed_files == 0 and (self.successful_files + self.skipped_files) == self.total_files
+        return self.failed_files == 0 and (
+            self.successful_files + self.skipped_files
+        ) == self.total_files
 
     def summary(self) -> str:
         """Generate a human-readable summary string."""
@@ -103,6 +105,7 @@ class ConversionResult:
 
 class FFmpegNotFoundError(FileNotFoundError):
     """Raised when FFmpeg executable is not found on the system."""
+
     pass
 
 
@@ -115,10 +118,10 @@ class BatchConverter:
         self.config = config or ConversionConfig()
         self.config.validate()
 
-    def check_ffmpeg(self) -> Tuple[bool, Optional[str]]:
+    def check_ffmpeg(self) -> tuple[bool, str | None]:
         """
         Verify that FFmpeg is available.
-        
+
         Returns:
             Tuple of (is_available, version_string_or_error)
         """
@@ -128,7 +131,11 @@ class BatchConverter:
 
         ffmpeg_bin = self.config.ffmpeg_path
         if shutil.which(ffmpeg_bin) is None and not Path(ffmpeg_bin).is_file():
-            return False, f"FFmpeg executable '{ffmpeg_bin}' was not found in PATH or at specified location."
+            return (
+                False,
+                f"FFmpeg executable '{ffmpeg_bin}' was not found in PATH"
+                " or at specified location.",
+            )
 
         try:
             res = subprocess.run(
@@ -143,13 +150,13 @@ class BatchConverter:
         except Exception as e:
             return False, f"Error executing FFmpeg: {e}"
 
-    def find_files(self, source_folder: Union[str, Path]) -> List[Path]:
+    def find_files(self, source_folder: str | Path) -> list[Path]:
         """
         Locate all matching AVI files in the source directory.
-        
+
         Args:
             source_folder: Directory to search in.
-            
+
         Returns:
             List of Path objects for found files.
         """
@@ -159,7 +166,7 @@ class BatchConverter:
         if not source_path.is_dir():
             raise NotADirectoryError(f"Source path is not a directory: {source_path}")
 
-        found: List[Path] = []
+        found: list[Path] = []
         extensions = tuple(ext.lower() for ext in self.config.extensions)
 
         if self.config.recursive:
@@ -174,11 +181,11 @@ class BatchConverter:
         # Sort files deterministically
         return sorted(found)
 
-    def build_ffmpeg_command(self, input_file: Path, output_file: Path) -> List[str]:
+    def build_ffmpeg_command(self, input_file: Path, output_file: Path) -> list[str]:
         """
         Construct the FFmpeg command list for a specific file conversion.
         """
-        cmd: List[str] = [
+        cmd: list[str] = [
             self.config.ffmpeg_path,
             "-i",
             str(input_file),
@@ -218,7 +225,7 @@ class BatchConverter:
     ) -> FileConversionStatus:
         """
         Convert a single AVI file to MP4 format.
-        
+
         Args:
             input_file: Source .avi file.
             dest_folder: Root destination folder.
@@ -251,7 +258,9 @@ class BatchConverter:
             )
 
         if self.config.dry_run:
-            logger.info(f"[DRY RUN] Would convert: {input_file.name} -> {output_file.name}")
+            logger.info(
+                f"[DRY RUN] Would convert: {input_file.name} -> {output_file.name}"
+            )
             return FileConversionStatus(
                 input_path=input_file,
                 output_path=output_file,
@@ -271,7 +280,9 @@ class BatchConverter:
                 check=True,
             )
             duration = time.time() - start_time
-            logger.info(f"Success: {input_file.name} -> {output_file.name} ({duration:.2f}s)")
+            logger.info(
+                f"Success: {input_file.name} -> {output_file.name} ({duration:.2f}s)"
+            )
             return FileConversionStatus(
                 input_path=input_file,
                 output_path=output_file,
@@ -314,18 +325,20 @@ class BatchConverter:
 
     def convert_all(
         self,
-        source_folder: Union[str, Path],
-        dest_folder: Union[str, Path],
-        progress_callback: Optional[Callable[[FileConversionStatus, int, int], None]] = None,
+        source_folder: str | Path,
+        dest_folder: str | Path,
+        progress_callback: Optional[
+            Callable[[FileConversionStatus, int, int], None]
+        ] = None,
     ) -> ConversionResult:
         """
         Convert all discovered AVI files in source_folder to MP4 in dest_folder.
-        
+
         Args:
             source_folder: Source directory containing AVI files.
             dest_folder: Target directory for MP4 files.
             progress_callback: Optional callback func(status, completed_count, total_count).
-            
+
         Returns:
             ConversionResult object containing statistics and individual statuses.
         """
@@ -353,12 +366,14 @@ class BatchConverter:
             )
 
         start_time = time.time()
-        statuses: List[FileConversionStatus] = []
+        statuses: list[FileConversionStatus] = []
         completed_count = 0
 
         if self.config.workers > 1 and total_files > 1 and not self.config.dry_run:
             # Parallel execution
-            with concurrent.futures.ThreadPoolExecutor(max_workers=self.config.workers) as executor:
+            with concurrent.futures.ThreadPoolExecutor(
+                max_workers=self.config.workers
+            ) as executor:
                 future_to_file = {
                     executor.submit(
                         self.convert_single_file,
@@ -399,20 +414,20 @@ class BatchConverter:
 
 
 def convert_avi_to_mp4(
-    source_folder: Union[str, Path],
-    dest_folder: Union[str, Path],
+    source_folder: str | Path,
+    dest_folder: str | Path,
     config: Optional[ConversionConfig] = None,
     **kwargs,
 ) -> ConversionResult:
     """
     Convenience function to batch convert AVI files to MP4.
-    
+
     Args:
         source_folder: Path to folder containing .avi files.
         dest_folder: Path to folder where .mp4 files will be saved.
         config: Optional ConversionConfig instance.
         **kwargs: Optional keyword arguments to pass to ConversionConfig if config is not supplied.
-        
+
     Returns:
         ConversionResult
     """
