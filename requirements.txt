@@ -1,0 +1,3 @@
+# Core runtime dependencies
+# AVI-to-MP4-Batch-Converter uses standard library only (zero external dependencies required)
+# External tool requirement: FFmpeg (https://ffmpeg.org)
