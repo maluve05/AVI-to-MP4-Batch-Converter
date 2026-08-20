@@ -9,7 +9,7 @@ import logging
 import os
 import sys
 from pathlib import Path
-from typing import List, Optional
+from typing import Optional
 
 from . import __version__
 from .converter import (
@@ -186,7 +186,10 @@ def progress_reporter(status: FileConversionStatus, completed: int, total: int) 
         details = f"{status.input_path.name} (already exists)"
     elif status.success:
         badge = "✅ [SUCCESS]"
-        details = f"{status.input_path.name} -> {status.output_path.name} ({status.duration_seconds:.2f}s)"
+        details = (
+            f"{status.input_path.name} -> {status.output_path.name} "
+            f"({status.duration_seconds:.2f}s)"
+        )
     else:
         badge = "❌ [FAILED ]"
         details = f"{status.input_path.name} - Error: {status.error_message}"
@@ -194,7 +197,7 @@ def progress_reporter(status: FileConversionStatus, completed: int, total: int) 
     print(f"[{completed:>{len(str(total))}}/{total}] ({percent:5.1f}%) {badge} {details}")
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: Optional[list[str]] = None) -> int:
     """Main CLI entrypoint."""
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -210,7 +213,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         source_dir, dest_dir, recursive = prompt_interactive()
     elif source_dir is None:
         parser.print_help()
-        print("\n❌ Error: Source directory (-s/--source) is required in non-interactive mode.", file=sys.stderr)
+        print(
+            "\n❌ Error: Source directory (-s/--source) is required in"
+            " non-interactive mode.",
+            file=sys.stderr,
+        )
         return 2
 
     if dest_dir is None:
@@ -244,7 +251,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         if not ffmpeg_ok:
             print("\n❌ FFmpeg Error:", file=sys.stderr)
             print(f"   {ffmpeg_info}", file=sys.stderr)
-            print("\n💡 Please install FFmpeg and make sure it is in your system PATH.", file=sys.stderr)
+            print(
+                "\n💡 Please install FFmpeg and make sure it is in your"
+                " system PATH.",
+                file=sys.stderr,
+            )
             print("   - Windows (winget): winget install Gyan.FFmpeg", file=sys.stderr)
             print("   - Windows (scoop):  scoop install ffmpeg", file=sys.stderr)
             print("   - macOS (brew):     brew install ffmpeg", file=sys.stderr)
